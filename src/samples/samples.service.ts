@@ -5,24 +5,24 @@ import { UpdateSampleDto } from './dto/update-sample.dto';
 import { Sample } from './sample.interface';
 
 /**
- * Owns sample catalog operations and is shared by the API transports.
+ * Contiene las operaciones del catálogo y lo usan tanto REST como GraphQL.
  *
- * This first iteration stores records in memory; records are reset when the
- * server restarts. A persistent repository can replace this storage later.
+ * Por ahora los datos se guardan en memoria, por lo que se pierden al
+ * reiniciar el servidor. Más adelante se puede cambiar por una base de datos.
  */
 @Injectable()
 export class SamplesService {
   private readonly samples = new Map<string, Sample>();
 
   /**
-   * Returns all catalog entries.
+   * Devuelve todas las muestras.
    */
   findAll(): Sample[] {
     return [...this.samples.values()];
   }
 
   /**
-   * Returns one sample or throws when its identifier is unknown.
+   * Devuelve una muestra o lanza un error si el id no existe.
    */
   findOne(id: string): Sample {
     const sample = this.samples.get(id);
@@ -34,7 +34,7 @@ export class SamplesService {
   }
 
   /**
-   * Creates a sample with a unique server-generated identifier.
+   * Crea una muestra con un id único generado por el servidor.
    */
   create(input: CreateSampleDto): Sample {
     const sample: Sample = { id: randomUUID(), ...input };
@@ -43,7 +43,7 @@ export class SamplesService {
   }
 
   /**
-   * Updates only supplied fields of an existing sample.
+   * Actualiza solo los campos enviados de una muestra existente.
    */
   update(id: string, input: UpdateSampleDto): Sample {
     const current = this.findOne(id);
@@ -53,7 +53,7 @@ export class SamplesService {
   }
 
   /**
-   * Removes a sample and returns the deleted entry.
+   * Elimina una muestra y devuelve la muestra eliminada.
    */
   remove(id: string): Sample {
     const sample = this.findOne(id);

@@ -5,10 +5,10 @@ import {
 } from './sample.enums';
 
 /**
- * Catalog entry returned by the sample service and REST API.
+ * Muestra del catálogo que devuelven el servicio y las APIs.
  */
 export interface Sample {
-  /** Unique server-generated identifier. */
+  /** Identificador único generado por el servidor. */
   id: string;
   title: string;
   description: string;

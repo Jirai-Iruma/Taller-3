@@ -15,14 +15,14 @@ import { Sample } from './sample.interface';
 import { SamplesService } from './samples.service';
 
 /**
- * REST endpoints for cataloging planetary exploration samples.
+ * Endpoints REST para catalogar las muestras de exploración planetaria.
  */
 @Controller('samples')
 export class SamplesController {
   constructor(private readonly samplesService: SamplesService) {}
 
   /**
-   * Lists every cataloged sample.
+   * Lista todas las muestras.
    */
   @Get()
   findAll(): Sample[] {
@@ -30,7 +30,7 @@ export class SamplesController {
   }
 
   /**
-   * Retrieves one sample by its unique identifier.
+   * Obtiene una muestra por su identificador.
    */
   @Get(':id')
   findOne(@Param('id') id: string): Sample {
@@ -38,7 +38,7 @@ export class SamplesController {
   }
 
   /**
-   * Creates a sample and returns its generated identifier.
+   * Crea una muestra y devuelve su identificador generado.
    */
   @Post()
   create(@Body() input: CreateSampleDto): Sample {
@@ -46,7 +46,7 @@ export class SamplesController {
   }
 
   /**
-   * Partially updates an existing sample.
+   * Actualiza parcialmente una muestra existente.
    */
   @Patch(':id')
   update(
@@ -57,7 +57,7 @@ export class SamplesController {
   }
 
   /**
-   * Deletes an existing sample.
+   * Elimina una muestra existente.
    */
   @Delete(':id')
   @HttpCode(HttpStatus.NO_CONTENT)

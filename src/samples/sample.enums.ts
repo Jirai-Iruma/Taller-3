@@ -1,5 +1,5 @@
 /**
- * Lifecycle states supported for a geological or biological sample.
+ * Estados posibles de una muestra.
  */
 export enum SampleStatus {
   QUARANTINED = 'Quarantined',
@@ -9,7 +9,7 @@ export enum SampleStatus {
 }
 
 /**
- * Detected properties that may be associated with a sample.
+ * Propiedades que se pueden detectar en una muestra.
  */
 export enum SampleProperty {
   RADIOACTIVE = 'Radioactive',
@@ -19,7 +19,7 @@ export enum SampleProperty {
 }
 
 /**
- * Exploration sectors in which samples can be collected.
+ * Sectores de exploración donde se recolectan las muestras.
  */
 export enum ExplorationSector {
   NORTH_CRATER = 'Cráter Norte',

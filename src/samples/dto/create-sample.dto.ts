@@ -1,3 +1,4 @@
+import { Field, InputType } from '@nestjs/graphql';
 import {
   ArrayUnique,
   IsArray,
@@ -14,30 +15,38 @@ import {
 } from '../sample.enums';
 
 /**
- * Validated fields required to register a sample.
+ * Datos validados que se necesitan para registrar una muestra.
+ * Se usa en REST (class-validator) y en GraphQL (@InputType y @Field).
  */
+@InputType('CreateSampleInput')
 export class CreateSampleDto {
+  @Field()
   @IsString()
   @IsNotEmpty()
   @MaxLength(120)
   title!: string;
 
+  @Field()
   @IsString()
   @IsNotEmpty()
   @MaxLength(2000)
   description!: string;
 
+  @Field(() => SampleStatus)
   @IsEnum(SampleStatus)
   status!: SampleStatus;
 
+  @Field(() => [SampleProperty])
   @IsArray()
   @ArrayUnique()
   @IsEnum(SampleProperty, { each: true })
   properties!: SampleProperty[];
 
+  @Field()
   @IsDateString()
   collectedAt!: string;
 
+  @Field(() => ExplorationSector)
   @IsEnum(ExplorationSector)
   sector!: ExplorationSector;
 }

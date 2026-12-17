@@ -5,39 +5,64 @@ import {
   Logger,
   NestInterceptor,
 } from '@nestjs/common';
+import { GqlContextType, GqlExecutionContext } from '@nestjs/graphql';
 import { Request, Response } from 'express';
 import { Observable, tap } from 'rxjs';
 
 /**
- * Logs HTTP request outcomes across controllers using Nest's interceptor lifecycle.
+ * Interceptor (AOP) que registra cada petición, tanto REST como GraphQL,
+ * sin tener que escribir logs dentro de los controladores o resolvers.
  */
 @Injectable()
 export class RequestLoggingInterceptor implements NestInterceptor {
   private readonly logger = new Logger(RequestLoggingInterceptor.name);
 
   /**
-   * Logs method, path, status, and elapsed time without logging request payloads.
+   * Registra la operación, el resultado y el tiempo que tardó.
+   * No se registra el contenido (body) de la petición.
    */
   intercept(
     context: ExecutionContext,
     next: CallHandler,
   ): Observable<unknown> {
-    const request = context.switchToHttp().getRequest<Request>();
-    const response = context.switchToHttp().getResponse<Response>();
-    const startedAt = Date.now();
-    const requestLabel = `${request.method} ${request.originalUrl}`;
+    const inicio = Date.now();
+    const operacion = this.getOperation(context);
 
     return next.handle().pipe(
       tap({
-        next: () =>
-          this.logger.log(
-            `${requestLabel} ${response.statusCode} ${Date.now() - startedAt}ms`,
-          ),
-        error: () =>
-          this.logger.error(
-            `${requestLabel} failed ${response.statusCode} ${Date.now() - startedAt}ms`,
-          ),
+        next: () => {
+          const tiempo = Date.now() - inicio;
+          this.logger.log(`${operacion} ${this.getStatus(context)} ${tiempo}ms`);
+        },
+        error: (error) => {
+          const tiempo = Date.now() - inicio;
+          this.logger.error(`${operacion} falló ${error.status ?? 500} ${tiempo}ms`);
+        },
       }),
     );
+  }
+
+  /**
+   * Devuelve "GET /api/samples" para REST o "GraphQL Query.samples" para GraphQL.
+   */
+  private getOperation(context: ExecutionContext): string {
+    if (context.getType<GqlContextType>() === 'graphql') {
+      const info = GqlExecutionContext.create(context).getInfo();
+      return `GraphQL ${info.parentType.name}.${info.fieldName}`;
+    }
+
+    const request = context.switchToHttp().getRequest<Request>();
+    return `${request.method} ${request.originalUrl}`;
+  }
+
+  /**
+   * Código HTTP en REST. En GraphQL no aplica, así que se muestra "OK".
+   */
+  private getStatus(context: ExecutionContext): string | number {
+    if (context.getType<GqlContextType>() === 'graphql') {
+      return 'OK';
+    }
+
+    return context.switchToHttp().getResponse<Response>().statusCode;
   }
 }

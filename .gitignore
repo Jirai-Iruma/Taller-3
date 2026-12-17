@@ -1,5 +1,19 @@
+# dependencias y compilado
 node_modules/
 dist/
-coverage/
-.env
 *.tsbuildinfo
+
+# variables de entorno
+.env
+.env.*
+
+# logs y sistema
+*.log
+npm-debug.log*
+.DS_Store
+Thumbs.db
+
+# editor
+.vscode/
+.idea/
+coverage/

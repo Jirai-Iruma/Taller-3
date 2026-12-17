@@ -1,0 +1,525 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Catálogo de muestras planetarias</title>
+<style>
+  :root {
+    --paper: #e8edef;
+    --panel: #f7f9fa;
+    --ink: #10222b;
+    --ink-soft: #52636c;
+    --line: #c3ced4;
+    --accent: #2a3fd0;
+    --accent-ink: #ffffff;
+    --danger: #b3261e;
+    --console-bg: #10222b;
+    --console-ink: #d7e3e8;
+    --console-dim: #8ba0aa;
+    --s-quarantined: #c4421a;
+    --s-scanning: #a8730a;
+    --s-cataloged: #12755f;
+    --s-decommissioned: #6b7780;
+    font-family: "Segoe UI", system-ui, -apple-system, Roboto, sans-serif;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--paper); color: var(--ink); line-height: 1.45; }
+  header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 16px; padding: 20px 28px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { margin: 0; font-size: 1.35rem; font-weight: 650; letter-spacing: -0.01em; }
+  header p { margin: 2px 0 0; color: var(--ink-soft); font-size: .9rem; }
+  .switch { display: inline-flex; border: 1.5px solid var(--ink); border-radius: 6px; overflow: hidden; }
+  .switch button { border: 0; background: transparent; color: var(--ink); padding: 9px 22px; font: inherit; font-weight: 600; cursor: pointer; }
+  .switch button[aria-pressed="true"] { background: var(--ink); color: var(--panel); }
+  main { display: grid; grid-template-columns: minmax(300px, 360px) 1fr; gap: 24px; padding: 24px 28px; align-items: start; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; }
+  section > h2 { margin: 0; padding: 14px 18px; font-size: 1rem; border-bottom: 1px solid var(--line); display: flex; justify-content: space-between; align-items: center; }
+  .pad { padding: 18px; }
+  label, legend { display: block; font-size: .85rem; font-weight: 600; margin-bottom: 4px; }
+  fieldset { border: 0; margin: 0 0 14px; padding: 0; }
+  input[type=text], input[type=datetime-local], select, textarea { width: 100%; font: inherit; padding: 8px 10px; border: 1px solid var(--line); border-radius: 5px; background: #fff; color: var(--ink); }
+  textarea { min-height: 84px; resize: vertical; }
+  .field { margin-bottom: 14px; }
+  .checks { display: flex; flex-wrap: wrap; gap: 6px 16px; }
+  .checks label { font-weight: 400; display: flex; gap: 6px; align-items: center; margin: 0; }
+  .row { display: flex; gap: 10px; }
+  button.primary, button.ghost, button.danger { font: inherit; font-weight: 600; padding: 9px 16px; border-radius: 6px; cursor: pointer; }
+  button.primary { background: var(--accent); color: var(--accent-ink); border: 1.5px solid var(--accent); }
+  button.ghost { background: transparent; color: var(--ink); border: 1.5px solid var(--line); }
+  button.danger { background: transparent; color: var(--danger); border: 1.5px solid transparent; padding: 5px 8px; }
+  button.link { background: none; border: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; padding: 5px 8px; }
+  button:disabled { opacity: .55; cursor: wait; }
+  .notice { margin: 0 0 14px; padding: 9px 12px; border-radius: 5px; font-size: .88rem; display: none; }
+  .notice.error { display: block; background: #fbe9e7; color: #7a1a14; border: 1px solid #efb5ae; }
+  .notice.ok { display: block; background: #e3f3ee; color: #0d5444; border: 1px solid #a9d6c9; }
+  table { width: 100%; border-collapse: collapse; font-size: .92rem; }
+  th, td { text-align: left; padding: 11px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: .8rem; color: var(--ink-soft); font-weight: 600; }
+  tr:last-child td { border-bottom: 0; }
+  td .desc { color: var(--ink-soft); font-size: .85rem; margin-top: 2px; max-width: 46ch; }
+  .status { display: inline-flex; align-items: center; gap: 7px; font-weight: 600; white-space: nowrap; }
+  .status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+  .tag { display: inline-block; font-size: .78rem; padding: 1px 8px; margin: 0 4px 4px 0; border: 1px solid var(--line); border-radius: 999px; background: #fff; }
+  .empty { padding: 36px 18px; text-align: center; color: var(--ink-soft); }
+  .scroll { overflow-x: auto; }
+  .inspector { grid-column: 1 / -1; background: var(--console-bg); border-color: var(--console-bg); color: var(--console-ink); }
+  .inspector > h2 { border-color: #28414d; color: var(--console-ink); }
+  .inspector .meta { font-weight: 400; font-size: .85rem; color: var(--console-dim); }
+  .panes { display: grid; grid-template-columns: 1fr 1fr; }
+  .panes > div { padding: 14px 18px; min-width: 0; }
+  .panes > div + div { border-left: 1px solid #28414d; }
+  .panes h3 { margin: 0 0 8px; font-size: .8rem; color: var(--console-dim); font-weight: 600; }
+  pre { margin: 0; font: .82rem/1.5 "Cascadia Mono", Consolas, "Liberation Mono", monospace; white-space: pre-wrap; word-break: break-word; max-height: 280px; overflow: auto; }
+  @media (max-width: 900px) {
+    main { grid-template-columns: 1fr; padding: 16px; }
+    .panes { grid-template-columns: 1fr; }
+    .panes > div + div { border-left: 0; border-top: 1px solid #28414d; }
+    header { padding: 16px; }
+  }
+</style>
+</head>
+<body>
+<header>
+  <div>
+    <h1>Catálogo de muestras planetarias</h1>
+    <p>Las dos APIs trabajan sobre el mismo catálogo. Elige cuál usar y revisa la petición real abajo.</p>
+  </div>
+  <div class="switch" role="group" aria-label="API a utilizar">
+    <button type="button" data-api="rest" aria-pressed="true">REST</button>
+    <button type="button" data-api="graphql" aria-pressed="false">GraphQL</button>
+  </div>
+</header>
+
+<main>
+  <section aria-labelledby="form-title">
+    <h2 id="form-title">Registrar muestra</h2>
+    <form id="form" class="pad" novalidate>
+      <p id="notice" class="notice" role="status"></p>
+      <div class="field">
+        <label for="title">Título</label>
+        <input id="title" type="text" maxlength="120" required>
+      </div>
+      <div class="field">
+        <label for="description">Descripción</label>
+        <textarea id="description" maxlength="2000" required></textarea>
+      </div>
+      <div class="field">
+        <label for="status">Estado</label>
+        <select id="status"></select>
+      </div>
+      <fieldset>
+        <legend>Propiedades detectadas</legend>
+        <div class="checks" id="properties"></div>
+      </fieldset>
+      <div class="field">
+        <label for="collectedAt">Fecha de recolección</label>
+        <input id="collectedAt" type="datetime-local" required>
+      </div>
+      <div class="field">
+        <label for="sector">Sector de exploración</label>
+        <select id="sector"></select>
+      </div>
+      <div class="row">
+        <button class="primary" id="submit" type="submit">Registrar muestra</button>
+        <button class="ghost" id="cancel" type="button" hidden>Cancelar edición</button>
+      </div>
+    </form>
+  </section>
+
+  <section aria-labelledby="list-title">
+    <h2 id="list-title"><span>Muestras <span class="meta" id="count"></span></span><button class="link" id="refresh" type="button">Actualizar lista</button></h2>
+    <div class="scroll" id="list"></div>
+  </section>
+
+  <section class="inspector" aria-labelledby="inspector-title">
+    <h2 id="inspector-title"><span>Última petición</span><span class="meta" id="inspector-meta">Aún no hay peticiones</span></h2>
+    <div class="panes">
+      <div><h3>Enviado</h3><pre id="req">—</pre></div>
+      <div><h3>Respuesta</h3><pre id="res">—</pre></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // Cada opción es [clave de GraphQL, valor de REST].
+  // REST usa el valor ("Cráter Norte") y GraphQL usa la clave ("NORTH_CRATER").
+  const OPCIONES = {
+    status: [['QUARANTINED', 'Quarantined'], ['SCANNING', 'Scanning'], ['CATALOGED', 'Cataloged'], ['DECOMMISSIONED', 'Decommissioned']],
+    property: [['RADIOACTIVE', 'Radioactive'], ['ORGANIC', 'Organic'], ['CRYSTALLINE', 'Crystalline'], ['VOLATILE', 'Volatile']],
+    sector: [['NORTH_CRATER', 'Cráter Norte'], ['ALPHA_SUBSURFACE', 'Subsuelo Alpha'], ['ABYSSAL_ZONE', 'Zona Abisal']],
+  };
+
+  const COLORES = {
+    Quarantined: 'var(--s-quarantined)',
+    Scanning: 'var(--s-scanning)',
+    Cataloged: 'var(--s-cataloged)',
+    Decommissioned: 'var(--s-decommissioned)',
+  };
+
+  const CAMPOS = 'id title description status properties collectedAt sector';
+
+  let api = 'rest';        // API seleccionada: 'rest' o 'graphql'
+  let muestras = [];       // muestras que se muestran en la tabla
+  let editandoId = null;   // id de la muestra que se está editando
+
+  const $ = (id) => document.getElementById(id);
+
+  // ---------- Conversión de enums (REST <-> GraphQL) ----------
+
+  function aClave(tipo, valor) {
+    const opcion = OPCIONES[tipo].find((o) => o[1] === valor);
+    return opcion ? opcion[0] : valor;
+  }
+
+  function aValor(tipo, clave) {
+    const opcion = OPCIONES[tipo].find((o) => o[0] === clave);
+    return opcion ? opcion[1] : clave;
+  }
+
+  // Convierte los datos del formulario al formato que espera GraphQL
+  function datosParaGraphql(datos) {
+    return {
+      ...datos,
+      status: aClave('status', datos.status),
+      sector: aClave('sector', datos.sector),
+      properties: datos.properties.map((p) => aClave('property', p)),
+    };
+  }
+
+  // Convierte una muestra de GraphQL al formato de REST
+  function muestraDesdeGraphql(m) {
+    return {
+      ...m,
+      status: aValor('status', m.status),
+      sector: aValor('sector', m.sector),
+      properties: m.properties.map((p) => aValor('property', p)),
+    };
+  }
+
+  // ---------- Peticiones ----------
+
+  // Muestra en el panel de abajo lo que se envió y lo que se recibió
+  function mostrarPeticion(titulo, enviado, respuesta, estado, ms) {
+    $('inspector-meta').textContent = titulo + ' · ' + estado + ' · ' + ms + ' ms';
+    $('req').textContent = enviado;
+    $('res').textContent = respuesta;
+  }
+
+  // Hace la petición y devuelve la respuesta ya convertida a JSON
+  async function pedir(titulo, url, metodo, body, enviado) {
+    const inicio = performance.now();
+    const respuesta = await fetch(url, {
+      method: metodo,
+      headers: body ? { 'Content-Type': 'application/json' } : undefined,
+      body: body ? JSON.stringify(body) : undefined,
+    });
+    const texto = await respuesta.text();
+    const ms = Math.round(performance.now() - inicio);
+
+    let json = null;
+    if (texto) {
+      json = JSON.parse(texto);
+    }
+
+    mostrarPeticion(titulo, enviado, texto ? JSON.stringify(json, null, 2) : '(sin contenido)', respuesta.status, ms);
+    return { ok: respuesta.ok, json };
+  }
+
+  // Los errores de Nest pueden venir como texto o como lista de textos
+  function leerMensaje(mensaje) {
+    return Array.isArray(mensaje) ? mensaje.join('. ') : String(mensaje);
+  }
+
+  async function pedirRest(metodo, url, body) {
+    let enviado = metodo + ' ' + url;
+    if (body) {
+      enviado += '\n\n' + JSON.stringify(body, null, 2);
+    }
+
+    const { ok, json } = await pedir(metodo + ' ' + url, url, metodo, body, enviado);
+    if (!ok) {
+      throw new Error(leerMensaje(json.message));
+    }
+    return json;
+  }
+
+  async function pedirGraphql(titulo, query, variables) {
+    const enviado = 'POST /graphql\n\n' + query.trim() + '\n\nvariables ' + JSON.stringify(variables || {}, null, 2);
+    const { json } = await pedir(titulo, '/graphql', 'POST', { query, variables }, enviado);
+
+    if (json.errors) {
+      const error = json.errors[0];
+      const original = error.extensions && error.extensions.originalError;
+      throw new Error(leerMensaje(original ? original.message : error.message));
+    }
+    return json.data;
+  }
+
+  // ---------- Operaciones (cada una usa REST o GraphQL según la API elegida) ----------
+
+  async function obtenerMuestras() {
+    if (api === 'rest') {
+      return pedirRest('GET', '/api/samples');
+    }
+
+    const data = await pedirGraphql('GraphQL query samples', 'query {\n  samples { ' + CAMPOS + ' }\n}');
+    return data.samples.map(muestraDesdeGraphql);
+  }
+
+  async function crearMuestra(datos) {
+    if (api === 'rest') {
+      return pedirRest('POST', '/api/samples', datos);
+    }
+
+    await pedirGraphql(
+      'GraphQL mutation createSample',
+      'mutation ($input: CreateSampleInput!) {\n  createSample(input: $input) { id }\n}',
+      { input: datosParaGraphql(datos) },
+    );
+  }
+
+  async function editarMuestra(id, datos) {
+    if (api === 'rest') {
+      return pedirRest('PATCH', '/api/samples/' + id, datos);
+    }
+
+    await pedirGraphql(
+      'GraphQL mutation updateSample',
+      'mutation ($id: ID!, $input: UpdateSampleInput!) {\n  updateSample(id: $id, input: $input) { id }\n}',
+      { id, input: datosParaGraphql(datos) },
+    );
+  }
+
+  async function borrarMuestra(id) {
+    if (api === 'rest') {
+      return pedirRest('DELETE', '/api/samples/' + id);
+    }
+
+    await pedirGraphql(
+      'GraphQL mutation removeSample',
+      'mutation ($id: ID!) {\n  removeSample(id: $id) { id }\n}',
+      { id },
+    );
+  }
+
+  // ---------- Mensajes ----------
+
+  function mostrarMensaje(tipo, texto) {
+    $('notice').className = 'notice ' + tipo;
+    $('notice').textContent = texto;
+  }
+
+  function limpiarMensaje() {
+    $('notice').className = 'notice';
+    $('notice').textContent = '';
+  }
+
+  // ---------- Tabla ----------
+
+  // Evita que el texto escrito por el usuario se interprete como HTML
+  function escapar(texto) {
+    const div = document.createElement('div');
+    div.textContent = texto;
+    return div.innerHTML;
+  }
+
+  function dibujarTabla() {
+    $('count').textContent = muestras.length ? '(' + muestras.length + ')' : '';
+
+    if (muestras.length === 0) {
+      $('list').innerHTML = '<p class="empty">Todavía no hay muestras. Registra la primera con el formulario.</p>';
+      return;
+    }
+
+    let filas = '';
+    for (const m of muestras) {
+      let propiedades = '<span class="desc">Ninguna</span>';
+      if (m.properties.length > 0) {
+        propiedades = m.properties.map((p) => '<span class="tag">' + escapar(p) + '</span>').join('');
+      }
+
+      filas += `
+        <tr>
+          <td><strong>${escapar(m.title)}</strong><div class="desc">${escapar(m.description)}</div></td>
+          <td><span class="status" style="--c: ${COLORES[m.status]}">${escapar(m.status)}</span></td>
+          <td>${propiedades}</td>
+          <td>${new Date(m.collectedAt).toLocaleString('es')}</td>
+          <td>${escapar(m.sector)}</td>
+          <td>
+            <button class="link" type="button" data-accion="editar" data-id="${m.id}">Editar</button>
+            <button class="danger" type="button" data-accion="eliminar" data-id="${m.id}">Eliminar</button>
+          </td>
+        </tr>`;
+    }
+
+    $('list').innerHTML = `
+      <table>
+        <thead>
+          <tr><th>Muestra</th><th>Estado</th><th>Propiedades</th><th>Recolectada</th><th>Sector</th><th></th></tr>
+        </thead>
+        <tbody>${filas}</tbody>
+      </table>`;
+  }
+
+  async function cargarMuestras() {
+    try {
+      muestras = await obtenerMuestras();
+    } catch (error) {
+      muestras = [];
+      mostrarMensaje('error', 'No se pudo cargar la lista: ' + error.message);
+    }
+    dibujarTabla();
+  }
+
+  // ---------- Formulario ----------
+
+  function leerFormulario() {
+    const checks = document.querySelectorAll('#properties input:checked');
+    const fecha = $('collectedAt').value;
+
+    return {
+      title: $('title').value.trim(),
+      description: $('description').value.trim(),
+      status: $('status').value,
+      properties: [...checks].map((c) => c.value),
+      collectedAt: fecha ? new Date(fecha).toISOString() : '',
+      sector: $('sector').value,
+    };
+  }
+
+  function limpiarFormulario() {
+    editandoId = null;
+    $('form').reset();
+    $('form-title').textContent = 'Registrar muestra';
+    $('submit').textContent = 'Registrar muestra';
+    $('cancel').hidden = true;
+  }
+
+  // Convierte la fecha ISO al formato que usa el input datetime-local
+  function fechaParaInput(iso) {
+    const f = new Date(iso);
+    const dos = (n) => String(n).padStart(2, '0');
+    return f.getFullYear() + '-' + dos(f.getMonth() + 1) + '-' + dos(f.getDate()) + 'T' + dos(f.getHours()) + ':' + dos(f.getMinutes());
+  }
+
+  function empezarEdicion(muestra) {
+    limpiarMensaje();
+    editandoId = muestra.id;
+
+    $('title').value = muestra.title;
+    $('description').value = muestra.description;
+    $('status').value = muestra.status;
+    $('collectedAt').value = fechaParaInput(muestra.collectedAt);
+    $('sector').value = muestra.sector;
+    document.querySelectorAll('#properties input').forEach((c) => {
+      c.checked = muestra.properties.includes(c.value);
+    });
+
+    $('form-title').textContent = 'Editar muestra';
+    $('submit').textContent = 'Guardar cambios';
+    $('cancel').hidden = false;
+    $('title').focus();
+  }
+
+  async function eliminar(muestra) {
+    if (!confirm('¿Eliminar la muestra "' + muestra.title + '"?')) {
+      return;
+    }
+
+    limpiarMensaje();
+    try {
+      await borrarMuestra(muestra.id);
+      if (editandoId === muestra.id) {
+        limpiarFormulario();
+      }
+      await cargarMuestras();
+      mostrarMensaje('ok', 'Muestra eliminada.');
+    } catch (error) {
+      mostrarMensaje('error', error.message);
+    }
+  }
+
+  // ---------- Eventos ----------
+
+  $('form').addEventListener('submit', async (evento) => {
+    evento.preventDefault();
+    limpiarMensaje();
+
+    const datos = leerFormulario();
+    if (!datos.title || !datos.description || !datos.collectedAt) {
+      mostrarMensaje('error', 'Completa título, descripción y fecha de recolección.');
+      return;
+    }
+
+    $('submit').disabled = true;
+    try {
+      const estabaEditando = editandoId !== null;
+      if (estabaEditando) {
+        await editarMuestra(editandoId, datos);
+      } else {
+        await crearMuestra(datos);
+      }
+
+      limpiarFormulario();
+      await cargarMuestras();
+      mostrarMensaje('ok', estabaEditando ? 'Cambios guardados.' : 'Muestra registrada.');
+    } catch (error) {
+      mostrarMensaje('error', error.message);
+    }
+    $('submit').disabled = false;
+  });
+
+  // Botones "Editar" y "Eliminar" de la tabla
+  $('list').addEventListener('click', (evento) => {
+    const boton = evento.target.closest('button');
+    if (!boton) {
+      return;
+    }
+
+    const muestra = muestras.find((m) => m.id === boton.dataset.id);
+    if (boton.dataset.accion === 'editar') {
+      empezarEdicion(muestra);
+    } else {
+      eliminar(muestra);
+    }
+  });
+
+  $('cancel').addEventListener('click', () => {
+    limpiarFormulario();
+    limpiarMensaje();
+  });
+
+  $('refresh').addEventListener('click', () => {
+    limpiarMensaje();
+    cargarMuestras();
+  });
+
+  // Botones REST / GraphQL
+  document.querySelectorAll('.switch button').forEach((boton) => {
+    boton.addEventListener('click', () => {
+      api = boton.dataset.api;
+      document.querySelectorAll('.switch button').forEach((b) => {
+        b.setAttribute('aria-pressed', String(b === boton));
+      });
+      limpiarMensaje();
+      cargarMuestras();
+    });
+  });
+
+  // ---------- Inicio ----------
+
+  // Se llenan los select y las casillas con las opciones
+  for (const [, valor] of OPCIONES.status) {
+    $('status').innerHTML += '<option value="' + valor + '">' + valor + '</option>';
+  }
+  for (const [, valor] of OPCIONES.sector) {
+    $('sector').innerHTML += '<option value="' + valor + '">' + valor + '</option>';
+  }
+  for (const [, valor] of OPCIONES.property) {
+    $('properties').innerHTML += '<label><input type="checkbox" value="' + valor + '"> ' + valor + '</label>';
+  }
+
+  cargarMuestras();
+</script>
+</body>
+</html>
